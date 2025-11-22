@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Die • Three.js</title>
+    <style>
+      :root {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: radial-gradient(circle at top, #111, #050505 60%);
+        color: #e4e4e4;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      #scene-container {
+        flex: 1;
+        position: relative;
+      }
+
+      canvas {
+        display: block;
+      }
+
+      .hint {
+        position: absolute;
+        inset: auto auto 1rem 50%;
+        transform: translateX(-50%);
+        padding: 0.35rem 0.8rem;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        font-size: 0.9rem;
+        letter-spacing: 0.05em;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="scene-container">
+      <span class="hint">Drag to rotate · Scroll to zoom</span>
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <script type="module">
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+      const container = document.getElementById('scene-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x060606);
+
+      const camera = new THREE.PerspectiveCamera(
+        45,
+        container.clientWidth / container.clientHeight,
+        0.1,
+        100
+      );
+      camera.position.set(4, 4, 5);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(window.devicePixelRatio);
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      container.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.08;
+      controls.minDistance = 3;
+      controls.maxDistance = 12;
+
+      const ambient = new THREE.AmbientLight(0xffffff, 0.45);
+      scene.add(ambient);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+      dirLight.position.set(5, 10, 7);
+      scene.add(dirLight);
+
+      function createPipTexture(pips) {
+        const size = 256;
+        const radius = size * 0.08;
+        const ctx = Object.assign(document.createElement('canvas'), {
+          width: size,
+          height: size,
+        }).getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#d0d0d0';
+        ctx.lineWidth = size * 0.03;
+        ctx.fillRect(0, 0, size, size);
+        ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2, size - ctx.lineWidth, size - ctx.lineWidth);
+
+        const positions = {
+          C: [0.5, 0.5],
+          TL: [0.25, 0.75],
+          TR: [0.75, 0.75],
+          BL: [0.25, 0.25],
+          BR: [0.75, 0.25],
+          ML: [0.25, 0.5],
+          MR: [0.75, 0.5],
+        };
+
+        ctx.fillStyle = '#121212';
+
+        const drawPip = ([x, y]) => {
+          ctx.beginPath();
+          ctx.arc(x * size, y * size, radius, 0, Math.PI * 2);
+          ctx.fill();
+        };
+
+        pips.forEach((key) => drawPip(positions[key]));
+
+        return new THREE.CanvasTexture(ctx.canvas);
+      }
+
+      const dieFaces = [
+        ['C'], // 1
+        ['TL', 'BR'], // 2
+        ['TL', 'BR', 'C'], // 3
+        ['TL', 'TR', 'BL', 'BR'], // 4
+        ['TL', 'TR', 'BL', 'BR', 'C'], // 5
+        ['TL', 'TR', 'ML', 'MR', 'BL', 'BR'], // 6
+      ].map(createPipTexture);
+
+      const materials = dieFaces.map((texture) =>
+        new THREE.MeshStandardMaterial({ map: texture })
+      );
+
+      const die = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), materials);
+      scene.add(die);
+
+      window.addEventListener('resize', onResize);
+
+      function onResize() {
+        const { clientWidth, clientHeight } = container;
+        camera.aspect = clientWidth / clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(clientWidth, clientHeight);
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        die.rotation.x += 0.003;
+        die.rotation.y += 0.004;
+        controls.update();
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    </script>
+  </body>
+</html>
