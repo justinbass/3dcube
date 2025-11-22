@@ -102,14 +102,14 @@
         ctx.fillRect(0, 0, size, size);
         ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2, size - ctx.lineWidth, size - ctx.lineWidth);
 
-        const positions = {
-          C: [0.5, 0.5],
-          TL: [0.25, 0.75],
-          TR: [0.75, 0.75],
-          BL: [0.25, 0.25],
-          BR: [0.75, 0.25],
-          ML: [0.25, 0.5],
-          MR: [0.75, 0.5],
+        const pipPositions = {
+          center: [0.5, 0.5],
+          topLeft: [0.25, 0.75],
+          topRight: [0.75, 0.75],
+          bottomLeft: [0.25, 0.25],
+          bottomRight: [0.75, 0.25],
+          middleLeft: [0.25, 0.5],
+          middleRight: [0.75, 0.5],
         };
 
         ctx.fillStyle = '#121212';
@@ -120,18 +120,18 @@
           ctx.fill();
         };
 
-        pips.forEach((key) => drawPip(positions[key]));
+        pips.forEach((key) => drawPip(pipPositions[key]));
 
         return new THREE.CanvasTexture(ctx.canvas);
       }
 
       const dieFaces = [
-        ['C'], // 1
-        ['TL', 'BR'], // 2
-        ['TL', 'BR', 'C'], // 3
-        ['TL', 'TR', 'BL', 'BR'], // 4
-        ['TL', 'TR', 'BL', 'BR', 'C'], // 5
-        ['TL', 'TR', 'ML', 'MR', 'BL', 'BR'], // 6
+        ['center'], // 1
+        ['topLeft', 'bottomRight'], // 2
+        ['topLeft', 'bottomRight', 'center'], // 3
+        ['topLeft', 'topRight', 'bottomLeft', 'bottomRight'], // 4
+        ['topLeft', 'topRight', 'bottomLeft', 'bottomRight', 'center'], // 5
+        ['topLeft', 'topRight', 'middleLeft', 'middleRight', 'bottomLeft', 'bottomRight'], // 6
       ].map(createPipTexture);
 
       const materials = dieFaces.map((texture) =>
